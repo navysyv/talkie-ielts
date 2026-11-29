@@ -30,6 +30,12 @@ export function useVoiceRecorder({ onTranscript, onError }: UseVoiceRecorderOpti
   }, []);
 
   const startRecording = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      const msg = "Voice recording isn't supported in this browser. Please use a recent Chrome, Safari or Edge.";
+      toast({ title: "Microphone Error", description: msg, variant: "destructive" });
+      onError?.(msg);
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -40,11 +46,10 @@ export function useVoiceRecorder({ onTranscript, onError }: UseVoiceRecorderOpti
         },
       });
 
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : "audio/webm";
-
-      const recorder = new MediaRecorder(stream, { mimeType });
+      // Safari/iOS doesn't support webm — pick the first format the browser can record.
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = candidates.find((t) => MediaRecorder.isTypeSupported?.(t));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunksRef.current = [];
       mediaRecorderRef.current = recorder;
 
@@ -56,8 +61,13 @@ export function useVoiceRecorder({ onTranscript, onError }: UseVoiceRecorderOpti
       recorder.start(1000);
       setRecordingState("recording");
       playPurr();
-    } catch {
-      const msg = "Microphone access denied. Please allow microphone access.";
+    } catch (e: any) {
+      const name = e?.name || "";
+      const msg = name === "NotAllowedError" || name === "SecurityError"
+        ? "Microphone access denied. Please allow microphone access in your browser settings."
+        : name === "NotFoundError"
+          ? "No microphone found. Please connect a microphone and try again."
+          : "Couldn't start recording. Please check your microphone and try again.";
       toast({ title: "Microphone Error", description: msg, variant: "destructive" });
       onError?.(msg);
     }
