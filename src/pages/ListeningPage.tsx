@@ -16,25 +16,20 @@ const MOCK_MAX_PLAYS = 1; // Real exam: audio plays once.
 
 type Accent = "en-GB" | "en-US";
 
-/** Pick the most natural-sounding voice for the requested accent. */
-const pickVoice = (voices: SpeechSynthesisVoice[], accent: Accent): SpeechSynthesisVoice | null => {
-  if (!voices.length) return null;
-  const matchAccent = voices.filter((v) => v.lang?.toLowerCase().startsWith(accent.toLowerCase()));
-  const pool = matchAccent.length ? matchAccent : voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  // Prefer high-quality neural voices by name hints.
-  const priorityHints = [
-    /natural/i, /neural/i, /premium/i, /enhanced/i,
-    /google.*(uk|us|english)/i, /microsoft.*(aria|jenny|guy|libby|sonia|ryan|natasha)/i,
-    /samantha/i, /daniel/i, /karen/i, /serena/i, /moira/i, /tessa/i,
-  ];
-  for (const re of priorityHints) {
-    const v = pool.find((x) => re.test(x.name));
-    if (v) return v;
-  }
-  // Avoid eSpeak / compact / "Microsoft David"-style robotic ones.
-  const nonRobotic = pool.find((v) => !/espeak|compact|david\b/i.test(v.name));
-  return nonRobotic || pool[0];
-};
+const VOICE_NAMES: Record<Accent, string> = { "en-GB": "George (UK)", "en-US": "Sarah (US)" };
+// Cache generated audio per test + accent so replays are instant and free.
+const audioCache = new Map<string, string>();
+
+async function fetchNaturalAudio(text: string, accent: Accent): Promise<string> {
+  const key = accent + "::" + text;
+  const hit = audioCache.get(key);
+  if (hit) return hit;
+  const { data, error } = await supabase.functions.invoke("listening-tts", { body: { text, accent } });
+  if (error || !data?.audioContent) throw new Error(data?.error || error?.message || "Audio unavailable");
+  const url = `data:audio/mpeg;base64,${data.audioContent}`;
+  audioCache.set(key, url);
+  return url;
+}
 
 const formatTime = (s: number) => {
   const m = Math.floor(s / 60).toString().padStart(2, "0");
@@ -60,35 +55,19 @@ const ListeningPage = () => {
   const [playCount, setPlayCount] = useState(0);
   const [rate, setRate] = useState(1);
   const [accent, setAccent] = useState<Accent>("en-GB");
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stopAudio = () => { const a = audioRef.current; if (a) { a.pause(); a.currentTime = 0; } };
 
   useEffect(() => {
     if (inMock) { setMockMode(true); setTestIdx(0); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load available voices (some browsers populate them async).
-  useEffect(() => {
-    if (!ttsSupported) return;
-    const load = () => setVoices(window.speechSynthesis.getVoices());
-    load();
-    window.speechSynthesis.onvoiceschanged = load;
-    return () => { window.speechSynthesis.onvoiceschanged = null; };
-  }, [ttsSupported]);
-
-  // Stop TTS on unmount or test change.
-  useEffect(() => {
-    return () => {
-      if (ttsSupported) window.speechSynthesis.cancel();
-    };
-  }, [ttsSupported]);
-
-  useEffect(() => {
-    if (ttsSupported) window.speechSynthesis.cancel();
-    setPlaying(false);
-  }, [testIdx, ttsSupported]);
+  // Stop audio on unmount or test change.
+  useEffect(() => () => stopAudio(), []);
+  useEffect(() => { stopAudio(); audioRef.current = null; setPlaying(false); }, [testIdx, accent]);
+  useEffect(() => { if (audioRef.current) audioRef.current.playbackRate = mockMode ? 1 : rate; }, [rate, mockMode]);
 
   // Countdown timer — Cambridge IELTS exam style.
   useEffect(() => {
@@ -104,43 +83,32 @@ const ListeningPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerActive, timeLeft, result]);
 
-  const speak = () => {
-    if (!ttsSupported) {
-      toast({ title: "Audio not supported", description: "Your browser doesn't support speech playback.", variant: "destructive" });
-      return;
+  const speak = async () => {
+    setLoadingAudio(true);
+    try {
+      const url = await fetchNaturalAudio(test.transcript, accent);
+      stopAudio();
+      const audio = new Audio(url);
+      audio.playbackRate = mockMode ? 1 : rate;
+      audio.onended = () => setPlaying(false);
+      audio.onerror = () => setPlaying(false);
+      audioRef.current = audio;
+      await audio.play();
+      setPlaying(true);
+      setPlayCount((c) => c + 1);
+      if (mockMode && !timerActive && !result) setTimerActive(true);
+    } catch (e: any) {
+      toast({ title: "Audio unavailable", description: "Couldn't load the recording. Please try again.", variant: "destructive" });
+      console.error("listening audio failed", e);
+    } finally {
+      setLoadingAudio(false);
     }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(test.transcript);
-    const v = pickVoice(voices.length ? voices : window.speechSynthesis.getVoices(), accent);
-    if (v) {
-      u.voice = v;
-      u.lang = v.lang;
-    } else {
-      u.lang = accent;
-    }
-    u.rate = mockMode ? 1 : rate;
-    u.pitch = 1;
-    u.onend = () => setPlaying(false);
-    u.onerror = () => setPlaying(false);
-    utteranceRef.current = u;
-    window.speechSynthesis.speak(u);
-    setPlaying(true);
-    setPlayCount((c) => c + 1);
-    if (mockMode && !timerActive && !result) setTimerActive(true);
   };
 
   const togglePlay = () => {
-    if (!ttsSupported) return;
-    if (playing) {
-      window.speechSynthesis.pause();
-      setPlaying(false);
-      return;
-    }
-    if (window.speechSynthesis.paused && utteranceRef.current) {
-      window.speechSynthesis.resume();
-      setPlaying(true);
-      return;
-    }
+    const a = audioRef.current;
+    if (playing && a) { a.pause(); setPlaying(false); return; }
+    if (a && a.currentTime > 0 && !a.ended) { a.play(); setPlaying(true); return; }
     if (mockMode && playCount >= MOCK_MAX_PLAYS) {
       toast({ title: "Audio plays once", description: "In mock mode the recording plays only once, like the real exam." });
       return;
@@ -149,7 +117,6 @@ const ListeningPage = () => {
   };
 
   const replay = () => {
-    if (!ttsSupported) return;
     if (mockMode) return;
     speak();
   };
@@ -193,7 +160,7 @@ const ListeningPage = () => {
     setTimerActive(false);
     setPlaying(false);
     setPlayCount(0);
-    if (ttsSupported) window.speechSynthesis.cancel();
+    stopAudio();
   };
 
   const startMock = () => {
@@ -269,10 +236,10 @@ const ListeningPage = () => {
               <button
                 onClick={togglePlay}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
-                disabled={mockMode && playCount >= MOCK_MAX_PLAYS && !playing}
+                disabled={loadingAudio || (mockMode && playCount >= MOCK_MAX_PLAYS && !playing)}
               >
-                {playing ? <Pause size={16} /> : <Play size={16} />}
-                {playing ? "Pause" : playCount === 0 ? "Play audio" : "Resume"}
+                {loadingAudio ? <Loader2 size={16} className="animate-spin" /> : playing ? <Pause size={16} /> : <Play size={16} />}
+                {loadingAudio ? "Preparing audio…" : playing ? "Pause" : playCount === 0 ? "Play audio" : "Resume"}
               </button>
               {!mockMode && (
                 <button
@@ -307,16 +274,13 @@ const ListeningPage = () => {
               {(["en-GB", "en-US"] as Accent[]).map((a) => (
                 <button
                   key={a}
-                  onClick={() => { setAccent(a); if (ttsSupported) window.speechSynthesis.cancel(); setPlaying(false); }}
+                  onClick={() => setAccent(a)}
                   className={`px-2 py-0.5 rounded-full ${accent === a ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}
                 >
                   {a === "en-GB" ? "🇬🇧 UK" : "🇺🇸 US"}
                 </button>
               ))}
-              {(() => {
-                const v = pickVoice(voices, accent);
-                return v ? <span className="ml-1 truncate max-w-[140px]">{v.name}</span> : <span className="ml-1 italic">default voice</span>;
-              })()}
+              <span className="ml-1">{VOICE_NAMES[accent]}</span>
             </div>
             <p className="text-[11px] text-muted-foreground">
               {mockMode
