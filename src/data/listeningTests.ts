@@ -1,3 +1,4 @@
+import listeningPredictions from "./listeningPredictions.json";
 export interface ListeningQuestion {
   id: string;
   type?: "fill" | "mcq";
@@ -18,7 +19,7 @@ export interface ListeningTest {
 
 // Public-domain Wikimedia recordings used as IELTS-style listening practice.
 // 4 sections × 10 questions = 40 total (full IELTS format).
-export const listeningTests: ListeningTest[] = [
+const baseListeningTests: ListeningTest[] = [
   {
     id: "section1-booking",
     title: "Section 1 – Hotel booking",
@@ -140,3 +141,6 @@ export const listeningTests: ListeningTest[] = [
     ],
   },
 ];
+
+// Original prediction-style sets generated for practice.
+export const listeningTests: ListeningTest[] = [...baseListeningTests, ...(listeningPredictions as ListeningTest[])];

@@ -1,3 +1,4 @@
+import readingPredictions from "./readingPredictions.json";
 export interface ReadingQuestion {
   id: string;
   type: "tfng" | "mcq" | "completion" | "heading";
@@ -15,7 +16,7 @@ export interface ReadingPassage {
 }
 
 // 3 passages × ~13 questions = 40 total (full IELTS Reading format).
-export const readingPassages: ReadingPassage[] = [
+const baseReadingPassages: ReadingPassage[] = [
   {
     id: "honeybees",
     title: "Passage 1 – The Decline of Honeybees",
@@ -165,3 +166,6 @@ export const readingPassages: ReadingPassage[] = [
     ],
   },
 ];
+
+// Original prediction-style sets generated for practice.
+export const readingPassages: ReadingPassage[] = [...baseReadingPassages, ...(readingPredictions as ReadingPassage[])];
