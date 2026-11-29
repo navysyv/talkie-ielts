@@ -9,6 +9,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { getSessionId } from "@/hooks/useStreak";
 import { useToast } from "@/hooks/use-toast";
 import { isMockUrl, recordBand, isMockActive } from "@/lib/mockState";
+import { pickFreshOne } from "@/lib/randomPool";
+
+// Real IELTS: 4 sections. Pick one fresh recording for each of Sections 1–4.
+function pickMockSections() {
+  return [1, 2, 3, 4].map((n) => {
+    const pool = listeningTests.filter((t) => t.title.startsWith(`Section ${n}`));
+    return pickFreshOne(pool.length ? pool : listeningTests, `listening-mock-${n}`)!;
+  });
+}
 
 // Cambridge IELTS Listening test = 30 minutes (+10 min transfer in paper test).
 const LISTENING_DURATION_SEC = 30 * 60;
@@ -44,7 +53,9 @@ const ListeningPage = () => {
   const inMock = isMockUrl(location.search) && isMockActive();
   const [mockMode, setMockMode] = useState(inMock);
   const [testIdx, setTestIdx] = useState(0);
-  const test = listeningTests[testIdx];
+  const [mockSet, setMockSet] = useState(() => (inMock ? pickMockSections() : []));
+  const activeList = mockMode && mockSet.length ? mockSet : listeningTests;
+  const test = activeList[testIdx] ?? listeningTests[0];
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -57,7 +68,7 @@ const ListeningPage = () => {
   const [accent, setAccent] = useState<Accent>("en-GB");
   const [loadingAudio, setLoadingAudio] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const stopAudio = () => { const a = audioRef.current; if (a) { a.pause(); a.currentTime = 0; } };
+  const stopAudio = () => { const a = audioRef.current; if (a) { a.pause(); a.currentTime = 0; } if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); };
 
   useEffect(() => {
     if (inMock) { setMockMode(true); setTestIdx(0); }
@@ -98,8 +109,22 @@ const ListeningPage = () => {
       setPlayCount((c) => c + 1);
       if (mockMode && !timerActive && !result) setTimerActive(true);
     } catch (e: any) {
-      toast({ title: "Audio unavailable", description: "Couldn't load the recording. Please try again.", variant: "destructive" });
       console.error("listening audio failed", e);
+      // Natural voice unavailable — fall back to the browser's built-in voice so the test still works.
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(test.transcript);
+        u.lang = accent;
+        u.rate = mockMode ? 1 : rate;
+        u.onend = () => setPlaying(false);
+        window.speechSynthesis.speak(u);
+        setPlaying(true);
+        setPlayCount((c) => c + 1);
+        if (mockMode && !timerActive && !result) setTimerActive(true);
+        toast({ title: "Using backup voice", description: "The natural voice is temporarily unavailable, so a standard voice is playing." });
+      } else {
+        toast({ title: "Audio unavailable", description: "Couldn't load the recording. Please try again later.", variant: "destructive" });
+      }
     } finally {
       setLoadingAudio(false);
     }
@@ -107,7 +132,8 @@ const ListeningPage = () => {
 
   const togglePlay = () => {
     const a = audioRef.current;
-    if (playing && a) { a.pause(); setPlaying(false); return; }
+    if (playing) { if (a) a.pause(); else window.speechSynthesis?.pause(); setPlaying(false); return; }
+    if (!a && window.speechSynthesis?.paused) { window.speechSynthesis.resume(); setPlaying(true); return; }
     if (a && a.currentTime > 0 && !a.ended) { a.play(); setPlaying(true); return; }
     if (mockMode && playCount >= MOCK_MAX_PLAYS) {
       toast({ title: "Audio plays once", description: "In mock mode the recording plays only once, like the real exam." });
@@ -164,13 +190,14 @@ const ListeningPage = () => {
   };
 
   const startMock = () => {
+    setMockSet(pickMockSections());
     setMockMode(true);
     setTestIdx(0);
     reset();
   };
 
   const nextMockSection = () => {
-    if (testIdx < listeningTests.length - 1) {
+    if (testIdx < activeList.length - 1) {
       setTestIdx(testIdx + 1);
       reset();
     } else {
@@ -204,7 +231,7 @@ const ListeningPage = () => {
             {!mockMode ? (
               <button onClick={startMock} className="text-xs font-medium text-primary flex items-center gap-1"><Zap size={14}/>Full mock</button>
             ) : (
-              <span className="text-xs text-muted-foreground">Mock {testIdx + 1}/{listeningTests.length}</span>
+              <span className="text-xs text-muted-foreground">Mock {testIdx + 1}/{activeList.length}</span>
             )}
           </div>
         </header>
@@ -351,7 +378,7 @@ const ListeningPage = () => {
                   }}
                   className="w-full py-2.5 rounded-2xl bg-primary text-primary-foreground text-sm font-medium"
                 >
-                  {testIdx < listeningTests.length - 1 ? "Next test →" : "Finish mock"}
+                  {testIdx < activeList.length - 1 ? "Next section →" : "Finish mock"}
                 </button>
               ) : (
                 <button onClick={reset} className="w-full py-2.5 rounded-2xl bg-secondary text-secondary-foreground text-sm font-medium">Try again</button>
