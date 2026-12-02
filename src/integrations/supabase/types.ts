@@ -49,6 +49,7 @@ export type Database = {
           mistakes: Json | null
           score: number
           session_id: string
+          submission_id: string | null
           test_id: string
           total: number
           user_id: string | null
@@ -63,6 +64,7 @@ export type Database = {
           mistakes?: Json | null
           score?: number
           session_id: string
+          submission_id?: string | null
           test_id: string
           total?: number
           user_id?: string | null
@@ -76,6 +78,7 @@ export type Database = {
           mistakes?: Json | null
           score?: number
           session_id?: string
+          submission_id?: string | null
           test_id?: string
           total?: number
           user_id?: string | null
@@ -119,6 +122,110 @@ export type Database = {
           speaking_band?: number | null
           user_id?: string | null
           writing_band?: number | null
+        }
+        Relationships: []
+      }
+      practice_submissions: {
+        Row: {
+          charged: boolean
+          created_at: string
+          credit_cost: number
+          exercise_id: string
+          id: string
+          request_hash: string
+          response: Json | null
+          section: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          charged?: boolean
+          created_at?: string
+          credit_cost?: number
+          exercise_id: string
+          id: string
+          request_hash: string
+          response?: Json | null
+          section: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          charged?: boolean
+          created_at?: string
+          credit_cost?: number
+          exercise_id?: string
+          id?: string
+          request_hash?: string
+          response?: Json | null
+          section?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      prediction_answer_keys: {
+        Row: {
+          answers: NonNullable<Json>
+          exercise_id: string
+          transcript: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          exercise_id: string
+          transcript?: string | null
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          exercise_id?: string
+          transcript?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prediction_answer_keys_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: true
+            referencedRelation: "prediction_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prediction_exercises: {
+        Row: {
+          attribution: string
+          content: NonNullable<Json>
+          created_at: string
+          difficulty: string
+          id: string
+          question_type: string
+          reference_url: string | null
+          section: string
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          attribution: string
+          content: NonNullable<Json>
+          created_at?: string
+          difficulty: string
+          id: string
+          question_type: string
+          reference_url?: string | null
+          section: string
+          topic: string
+        }
+        Update: {
+          attribution?: string
+          content?: NonNullable<Json>
+          created_at?: string
+          difficulty?: string
+          id?: string
+          question_type?: string
+          reference_url?: string | null
+          section?: string
+          topic?: string
         }
         Relationships: []
       }
@@ -167,6 +274,7 @@ export type Database = {
           passage_id: string
           score: number
           session_id: string
+          submission_id: string | null
           total: number
           user_id: string | null
         }
@@ -181,6 +289,7 @@ export type Database = {
           passage_id: string
           score?: number
           session_id: string
+          submission_id?: string | null
           total?: number
           user_id?: string | null
         }
@@ -194,6 +303,7 @@ export type Database = {
           passage_id?: string
           score?: number
           session_id?: string
+          submission_id?: string | null
           total?: number
           user_id?: string | null
         }
@@ -211,6 +321,7 @@ export type Database = {
           pronunciation_feedback: string | null
           question_text: string
           session_id: string
+          submission_id: string | null
           suggestions: string[] | null
           transcript: string | null
           user_id: string | null
@@ -228,6 +339,7 @@ export type Database = {
           pronunciation_feedback?: string | null
           question_text: string
           session_id?: string
+          submission_id?: string | null
           suggestions?: string[] | null
           transcript?: string | null
           user_id?: string | null
@@ -244,6 +356,7 @@ export type Database = {
           pronunciation_feedback?: string | null
           question_text?: string
           session_id?: string
+          submission_id?: string | null
           suggestions?: string[] | null
           transcript?: string | null
           user_id?: string | null
@@ -369,6 +482,7 @@ export type Database = {
           lexical: number | null
           prompt: string
           session_id: string
+          submission_id: string | null
           task: number
           task_response: number | null
           user_id: string | null
@@ -387,6 +501,7 @@ export type Database = {
           lexical?: number | null
           prompt: string
           session_id: string
+          submission_id?: string | null
           task: number
           task_response?: number | null
           user_id?: string | null
@@ -404,6 +519,7 @@ export type Database = {
           lexical?: number | null
           prompt?: string
           session_id?: string
+          submission_id?: string | null
           task?: number
           task_response?: number | null
           user_id?: string | null
@@ -439,9 +555,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      fail_practice_submission: {
+        Args: { _id: string; _user: string }
+        Returns: undefined
+      }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
+      }
+      reserve_practice_submission: {
+        Args: {
+          _cost: number
+          _exercise: string
+          _hash: string
+          _id: string
+          _section: string
+          _user: string
+        }
+        Returns: Json
       }
     }
     Enums: {
