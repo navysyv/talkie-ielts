@@ -1,47 +1,47 @@
-## Scope
+# Talkie IELTS: задания, экзаменационный экран и надёжность
 
-This is a large multi-feature request (8 sections, ~25+ sub-requirements). To stay safe and stable per your "do not redesign / preserve UI" constraints, I want to align before touching code.
+## Уже завершено
+- Исправлены все восемь выбранных замечаний безопасности: проверка утёкших паролей и защита семи разделов личных результатов.
+- Семь живых проверок подтвердили сохранение и чтение своих записей, запрет гостевого доступа, записей без владельца и подмены владельца.
+- Исправлена гонка при входе: страница истории ждала недостаточно долго и могла показывать пустой список. Сохранённый ответ Speaking теперь проверен через страницу истории.
+- Дизайн и стоимость действий не изменены. Базовая проверка безопасности не обнаруживает замечаний; углублённое тестирование этим не выполнено.
 
-## Proposed phased delivery
+## 1. Источники и единый каталог
+- Проверить доступные публичные страницы и материалы IELTSX, фиксируя конкретные ссылки и условия использования.
+- При проверке главной страницы IELTSX получено «This service has been suspended». Это не подтверждает ни темы, ни разрешение на копирование. Не копировать материалы и не приписывать существующие упражнения IELTSX.
+- Если другие публичные материалы доступны, использовать только подтверждённые темы для оригинальных упражнений. Прямое заимствование — исключительно при явно разрешённом использовании.
+- Подготовить минимум 100 полноценных, разных упражнений: не менее 25 в каждом разделе; Writing включает обе задачи, Speaking — вопросы всех трёх частей и связанные темы.
+- Повторно использовать качественные существующие упражнения после проверки, отдельно считать новые добавления и общий объём. Сейчас есть 57 Reading, 34 Listening, 88 Writing и 362 отдельных вопроса Speaking; это ещё не проверенный каталог Predictions.
+- Для каждого упражнения хранить раздел, тему, сложность, тип задания, содержание и происхождение. Для проверяемых ответов — ключ, допустимые варианты, объяснение и доказательство из текста.
 
-I'd ship this in 3 incremental phases so each one stays stable and you can validate between them. **Each phase = one approval.**
+## 2. Реальная практика и проверка ответов
+- Подключить единый каталог к четырём существующим страницам, не создавая отдельную декоративную страницу.
+- Перенести ответы Reading и Listening на сервер: браузер получает текст и вопросы без ключей и объяснений; проверка принимает идентификатор упражнения и ответы пользователя, а не присланный пользователем ключ.
+- После отправки показывать балл, незаполненные вопросы, правильные ответы, объяснения и доказательства. Зафиксировать отправленную попытку в личной истории.
+- Исправить подсчёт результатов полного экзамена по всем вопросам, а не среднему неполному набору баллов; Reading — ровно три текста и 40 вопросов, Listening — четыре раздела и 40 вопросов.
+- Speaking выбирает только проверенные темы Predictions без ненужных повторений; Part 3 связан с выбранной темой Part 2. Не возвращать автоматически генерируемые follow-up вопросы.
+- Writing и Speaking оценивают фактический ответ пользователя по всем четырём критериям, сохраняют замечания и рекомендации.
 
-### Phase 1 — Mock flow + content expansion (frontend only, no backend changes)
+## 3. Аудио и надёжность отправки
+- Проверить существующее общее подключение ElevenLabs и его разрешение Text to Speech; использовать один серверный доступ для вошедших пользователей, без личных ключей пользователей.
+- Проверить реальное воспроизведение естественного голоса. Убрать роботизированную подмену, не выдавать неработающее аудио за успешное. При отсутствии разрешения показать понятную ошибку и указать необходимую настройку.
+- Проверить микрофон, запись, загрузку, распознавание и оценку; ограничить ожидание и корректно завершать запрос при выходе со страницы.
+- Защитить отправку от повторов и двойных списаний. Сохранить действующие цены действий и дневные лимиты; технически неуспешный запрос не должен расходовать кредиты.
 
-- **Full Mock flow auto-sequence**: rewrite `MockTestPage` so the user clicks Start once, then the app auto-routes Listening → Reading → Writing → Speaking via a `?mock=<token>&step=N` query param. Each section page detects mock mode, hides "Try again", and auto-advances on submit. State persisted in `sessionStorage` (autosave).
-- **Final mock summary**: new `MockSummaryPage` reading the 4 section bands from sessionStorage, computing overall IELTS band (avg, rounded to nearest .5), showing strengths/weaknesses + 3 personalized tips (static rule-based, no extra AI call needed).
-- **Listening**: keep current 4 sections as "Test 1". Add **Test 2** and **Test 3** (4 sections × 10 Qs each = 40 per test). Adds matching/map-labeling question types alongside existing fill/mcq.
-- **Reading**: keep current as "Test 1", add **Test 2** and **Test 3** (3 passages × ~13 Qs = 40 per test) with TFNG, matching headings, MCQ, sentence completion.
-- **Writing**: add **Writing Test 2** with new Task 1 chart (line + table variant) and Task 2 prompts grouped by category (education / tech / environment / society / health).
-- **Lazy loading**: convert section pages to `React.lazy()` in `App.tsx` so initial bundle stays small; test data files split per-test and dynamically `import()`-ed only when selected.
+## 4. Только компьютерный экзаменационный экран
+- На широком экране: компактная верхняя панель и таймер, понятная нумерация, переходы между вопросами и статусы ответов.
+- Reading: текст слева, вопросы справа; удобное выделение текста.
+- Listening: рабочие аудиокнопки и вопросы; Writing: инструкции, редактор и счётчик слов; Speaking: ясное состояние записи.
+- Сохранить мобильный интерфейс, бренд, кота Talkie и лавандовую палитру. Не копировать чужие интерфейсные ресурсы.
 
-### Phase 2 — Account & data isolation
+## 5. Проверка и итоговый отчёт
+- Проверить уникальность и полноту минимум 100 упражнений, источники и соответствие ответов тексту.
+- Пройти реальную отправку и получение результата в каждом разделе; проверить историю после повторного открытия.
+- Проверить две настоящие отдельные тестовые учётные записи, изоляцию истории, общий голосовой сервис и независимые списания.
+- Проверить широкий и мобильный экран, отсутствие зависаний и повторных списаний, неизменность кредитных правил.
+- Сообщить точное число добавлений и общий объём по разделам, реально просмотренные источники, происхождение контента, исправления, успешные проверки и оставшиеся настройки. Не объявлять непроверенные функции рабочими.
 
-- Wire `useAuth` into all attempt inserts: when user is logged in, store `user_id` on rows; History page filters by `user_id` for logged-in users (and falls back to `session_id` for guests).
-- Migration: add nullable `user_id uuid` to `speaking_attempts`, `writing_attempts`, `reading_attempts`, `listening_attempts`, `mock_results`, `daily_streaks`; tighten RLS so authed users only see their own rows, anon users see only their `session_id`.
-- Auth persistence is already correct (`persistSession: true`); no change needed there.
-
-### Phase 3 — Freemium
-
-- Add `is_premium` boolean to `profiles` (default false, no payment wiring yet — just the flag and UI).
-- Free limits: 2 full mock tests / week, basic feedback only.
-- Premium UI: subtle badge in header, soft upgrade prompt card on History page, "Premium insight" blurred preview on feedback cards.
-- Upgrade button just opens a "Coming soon" dialog for now (no Stripe/Paddle until you confirm — that's a separate flow with its own approval).
-
-## Stability guardrails (applied across all phases)
-
-- No service worker changes (current one-shot cleanup stays as-is).
-- No new heavy deps. Charts stay as inline SVG (`Task1Chart`).
-- All new pages use the existing lavender tokens, `TalkieCat`, `DecorativeBackground`. Zero visual redesign.
-- Mock-mode state lives in `sessionStorage` only — no global store, no context churn.
-- Test data dynamically imported to keep main bundle small.
-
-## Questions before I start
-
-1. **Phase 1 first, alone?** Or do you want me to attempt all 3 phases in one go? (Strongly recommend phase-by-phase for stability.)
-2. **Freemium without payments now?** Phase 3 would just add the UI + flag. Real Stripe/Paddle checkout would come later as a separate request. OK?
-3. **New listening audio**: I'll reuse the current public-domain Wikimedia clips for Tests 2 & 3 (different clips, new transcripts/questions). OK, or do you have specific audio sources?
-
-Reply with answers (or just "go phase 1") and I'll start.
-
-NO LAZY LOADING, everything should be stabilized and fast
+## Технические ограничения
+- Сохранить React/Vite, существующие страницы, компоненты и Lovable Cloud; без новых платных сервисов, ленивой загрузки и изменений SW/PWA.
+- Хранить открытое содержание упражнений отдельно от закрытых ключей; доступ к ключам только через серверную проверку отправленной попытки.
+- Сохранять попытки с подтверждённым владельцем и повторяемым идентификатором отправки; списание и статус обработки должны исключать повторное выполнение и поддерживать компенсацию технической ошибки.

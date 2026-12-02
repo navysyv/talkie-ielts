@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import DecorativeBackground from "@/components/DecorativeBackground";
-import { getSessionId } from "@/hooks/useStreak";
 import { useAuth } from "@/hooks/useAuth";
 
 interface Attempt {
@@ -24,28 +23,36 @@ interface Attempt {
 
 const HistoryPage = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [selected, setSelected] = useState<Attempt | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setAttempts([]);
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
     const fetchAttempts = async () => {
       try {
-        let q = supabase.from("speaking_attempts").select("*").order("created_at", { ascending: false }).limit(50);
-        q = user?.id ? q.eq("user_id", user.id) : q.eq("session_id", getSessionId());
-        const { data } = await q;
-        setAttempts((data as Attempt[]) || []);
+        const { data, error } = await supabase.from("speaking_attempts").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
+        if (error) throw error;
+        if (active) setAttempts((data as Attempt[]) || []);
       } catch {
-        setAttempts([]);
+        if (active) setAttempts([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchAttempts();
-  }, [user?.id]);
+    return () => { active = false; };
+  }, [user?.id, authLoading]);
 
-  const scores = attempts.filter(a => a.band_score).map(a => a.band_score!).reverse();
+  const scores = attempts.flatMap(a => a.band_score === null ? [] : [a.band_score]).reverse();
   const maxScore = Math.max(...scores, 9);
   const minScore = Math.min(...scores, 0);
 
