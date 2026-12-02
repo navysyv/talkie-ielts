@@ -22,6 +22,7 @@ export type Database = {
           session_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -52,6 +53,7 @@ export type Database = {
           total: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_explanation?: string | null
           answers?: Json | null
@@ -93,6 +95,7 @@ export type Database = {
           user_id: string | null
           writing_band: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -130,6 +133,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -166,6 +170,7 @@ export type Database = {
           total: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_explanation?: string | null
           answers?: Json | null
@@ -211,6 +216,7 @@ export type Database = {
           user_id: string | null
           vocabulary_feedback: string | null
         }
+        ComputedFields: never
         Insert: {
           band_score?: number | null
           created_at?: string
@@ -261,6 +267,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string
@@ -301,6 +308,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           last_grant_date?: string
@@ -325,7 +333,9 @@ export type Database = {
           score: number | null
           session_id: string
           skill: string
+          user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -333,6 +343,7 @@ export type Database = {
           score?: number | null
           session_id: string
           skill: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -341,6 +352,7 @@ export type Database = {
           score?: number | null
           session_id?: string
           skill?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -362,6 +374,7 @@ export type Database = {
           user_id: string | null
           word_count: number | null
         }
+        ComputedFields: never
         Insert: {
           band_score?: number | null
           coherence?: number | null

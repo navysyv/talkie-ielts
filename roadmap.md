@@ -1,4 +1,8 @@
 # Roadmap
+- [ ] Finish selected security fixes: owner-only access to seven practice tables; verify isolation.
+- [ ] Uploaded brief: 100+ attributed prediction exercises across all four sections; server-only answer keys.
+- [ ] Uploaded brief: desktop exam layouts, prediction-only Speaking, shared natural audio, submission and credit reliability.
+- [ ] Uploaded brief: verify all four practice flows, mobile preservation and two-user isolation; provide evidence-based report.
 - [ ] Listening: natural ElevenLabs voice (needs ElevenLabs key with Text-to-Speech permission)
 - [ ] Audit voice recording → transcription → evaluation (Speaking)
 - [ ] Audit Reading/Listening/Writing evaluation functions
