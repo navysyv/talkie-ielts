@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Latest brief: separate searchable Question Banks, right navigation and mobile drawer; Reading questions left, passage right.
+- [ ] Latest brief: first guest mock preserved then registration required; real analytics and grounded Talkie coach.
+- [ ] Latest brief: preserve existing content and integrations; avoid paid bulk generation with limited credits.
 - [x] Finish selected security fixes: seven owner-only tables, password leak check, live access tests and history readback verified.
 - [ ] Uploaded brief: 100+ attributed prediction exercises across all four sections; server-only answer keys.
 - [ ] Uploaded brief: desktop exam layouts, prediction-only Speaking, shared natural audio, submission and credit reliability.
