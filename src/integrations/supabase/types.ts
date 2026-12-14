@@ -39,6 +39,34 @@ export type Database = {
         }
         Relationships: []
       }
+      guest_mock_sessions: {
+        Row: {
+          claimed_by: string | null
+          completed: boolean
+          created_at: string
+          id: string
+          results: NonNullable<Json>
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_by?: string | null
+          completed?: boolean
+          created_at?: string
+          id?: string
+          results?: NonNullable<Json>
+          token_hash: string
+        }
+        Update: {
+          claimed_by?: string | null
+          completed?: boolean
+          created_at?: string
+          id?: string
+          results?: NonNullable<Json>
+          token_hash?: string
+        }
+        Relationships: []
+      }
       listening_attempts: {
         Row: {
           ai_explanation: string | null
@@ -532,6 +560,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_guest_mock: {
+        Args: { _hash: string; _user: string }
+        Returns: boolean
+      }
       consume_credits: {
         Args: { _cost: number; _user: string }
         Returns: {

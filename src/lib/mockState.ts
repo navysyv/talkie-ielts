@@ -6,6 +6,7 @@ export type MockSection = "listening" | "reading" | "writing" | "speaking";
 
 export interface MockState {
   active: boolean;
+  sets?: Partial<Record<MockSection,string[]>>;
   step: number; // 1=listening, 2=reading, 3=writing, 4=speaking, 5=summary
   bands: Partial<Record<MockSection, number>>;
   startedAt: string;
