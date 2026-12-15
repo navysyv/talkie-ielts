@@ -1,4 +1,9 @@
 # Roadmap
+- [ ] Current priorities: stable Google login, owner-only persistence and real existing-data analytics.
+- [ ] Current priorities: prepare Paddle subscription verification and cancellation; no invented live payment setup.
+- [ ] Current priorities: import exact Writing/Speaking source files once provided (currently only requirement briefs and mascot are uploaded).
+- [ ] Current priorities: temporarily block Reading/Listening entry and starts without deleting code/data; preserve Speaking and Mock structure.
+- Previous expansion, Question Banks and redesign tasks below are deferred at the user's request.
 - [ ] Latest brief: separate searchable Question Banks, right navigation and mobile drawer; Reading questions left, passage right.
 - [ ] Latest brief: first guest mock preserved then registration required; real analytics and grounded Talkie coach.
 - [ ] Latest brief: preserve existing content and integrations; avoid paid bulk generation with limited credits.

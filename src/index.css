@@ -97,3 +97,5 @@
   background-image: radial-gradient(circle, hsl(265 70% 70% / 0.06) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+.google-sign-in { background: var(--google-background, #FFFFFF); border-color: var(--google-border, #747775); color: var(--google-text, #1F1F1F); }

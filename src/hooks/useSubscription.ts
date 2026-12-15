@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { useAuth } from "@/hooks/useAuth";
+import { isPaidSubscriptionActive } from "../../supabase/functions/_shared/subscription-status";
 
 export interface SubscriptionRow {
   paddle_subscription_id: string;
@@ -13,12 +14,7 @@ export interface SubscriptionRow {
 }
 
 export function isSubscriptionActive(sub: SubscriptionRow | null): boolean {
-  if (!sub) return false;
-  const end = sub.current_period_end ? new Date(sub.current_period_end) : null;
-  const future = !end || end > new Date();
-  if (["active", "trialing", "past_due"].includes(sub.status) && future) return true;
-  if (sub.status === "canceled" && future) return true;
-  return false;
+  return isPaidSubscriptionActive(sub);
 }
 
 export function useSubscription() {

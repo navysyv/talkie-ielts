@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2, Sparkles, Clock } from "lucide-react";
 import { motion } from "framer-motion";
 import { useSubscription } from "@/hooks/useSubscription";
 
@@ -23,13 +23,13 @@ export default function CheckoutSuccessPage() {
         className="max-w-sm w-full bg-card rounded-3xl p-8 shadow-glow text-center"
       >
         <div className="w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 size={32} className="text-primary" />
+          {isActive ? <CheckCircle2 size={32} className="text-primary" /> : <Clock size={32} className="text-muted-foreground" />}
         </div>
-        <h1 className="font-display text-2xl font-semibold text-foreground mb-2">You're Premium! 🎉</h1>
+        <h1 className="font-display text-2xl font-semibold text-foreground mb-2">{isActive ? "You're Premium! 🎉" : "Awaiting payment confirmation"}</h1>
         <p className="text-sm text-muted-foreground mb-6">
           {isActive
             ? "Unlimited mock tests, advanced feedback and priority AI are now unlocked."
-            : "Activating your subscription… this usually takes a few seconds."}
+            : "No confirmed active subscription yet. Check your payment status or return to pricing; access is enabled only after server confirmation."}
         </p>
         <button
           onClick={() => navigate("/")}

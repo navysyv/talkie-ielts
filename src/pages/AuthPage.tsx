@@ -8,11 +8,13 @@ import TalkieCat from "@/components/TalkieCat";
 import DecorativeBackground from "@/components/DecorativeBackground";
 import { toast } from "sonner";
 import { playClick } from "@/lib/sounds";
+import { Button } from "@/components/ui/button";
+import { safeAuthRedirect, rememberAuthRedirect } from "@/lib/authRedirect";
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirect = params.get("redirect") || "/";
+  const redirect = safeAuthRedirect(params.get("redirect"));
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -27,14 +29,17 @@ export default function AuthPage() {
   const google = async () => {
     playClick();
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}${redirect}` });
-    if (result.error) {
-      toast.error("Google sign-in failed");
-      setBusy(false);
-      return;
-    }
-    if (result.redirected) return;
-    navigate(redirect);
+    rememberAuthRedirect(redirect);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
+      if (result.error) throw result.error;
+      if (result.redirected) return;
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw new Error("Sign in has not completed. Please try again.");
+      navigate(redirect, { replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Google sign-in failed");
+    } finally { setBusy(false); }
   };
 
   const submitEmail = async (e: React.FormEvent) => {
@@ -87,14 +92,10 @@ export default function AuthPage() {
         </motion.div>
 
         <div className="bg-card rounded-3xl p-6 shadow-medium flex flex-col gap-4">
-          <button type="button" onClick={google} disabled={busy} className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-2xl py-4 text-sm font-semibold shadow-glow hover:shadow-[0_8px_40px_-8px_hsla(265,70%,70%,0.4)] transition-shadow disabled:opacity-60">
-            {busy ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#fff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#fff" opacity="0.85" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
-            )}
+          <Button type="button" variant="outline" onClick={google} disabled={busy} className="w-full gap-2.5 py-6 font-medium google-sign-in">
+            {busy ? <Loader2 size={18} className="animate-spin" /> : <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>}
             Continue with Google
-          </button>
+          </Button>
 
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
             <div className="flex-1 h-px bg-border" /> or email <div className="flex-1 h-px bg-border" />

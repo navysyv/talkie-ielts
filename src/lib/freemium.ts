@@ -2,13 +2,14 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getSessionId } from "@/hooks/useStreak";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
 
 export const FREE_MOCK_LIMIT_PER_WEEK = 2;
 
 export function useFreemium() {
   const { user } = useAuth();
   const [mocksThisWeek, setMocksThisWeek] = useState(0);
-  const [isPremium, setIsPremium] = useState(false);
+  const { isActive: isPremium } = useSubscription();
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -27,20 +28,10 @@ export function useFreemium() {
       const { count } = await query;
       setMocksThisWeek(count ?? 0);
 
-      if (user?.id) {
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("is_premium, premium_until")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        const active = !!prof?.is_premium && (!prof?.premium_until || new Date(prof.premium_until) > new Date());
-        setIsPremium(active);
-      } else {
-        setIsPremium(false);
-      }
+
     } catch {
       setMocksThisWeek(0);
-      setIsPremium(false);
+
     } finally {
       setLoading(false);
     }

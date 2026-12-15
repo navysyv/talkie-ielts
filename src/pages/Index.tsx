@@ -24,29 +24,16 @@ const Index = () => {
   const [hasAttempts, setHasAttempts] = useState(false);
 
   useEffect(() => {
-    const fetchProgress = async () => {
-      const sid = getSessionId();
-      const { data } = await supabase
-        .from("speaking_attempts")
-        .select("band_score, fluency_feedback, vocabulary_feedback, grammar_feedback, pronunciation_feedback")
-        .eq("session_id", sid)
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (data && data.length > 0) {
-        setHasAttempts(true);
-        const avgBand = data.reduce((sum, a) => sum + (a.band_score || 0), 0) / data.length;
-        const base = Math.round((avgBand / 9) * 100);
-        setProgressScores({
-          fluency: Math.min(100, base + Math.round(Math.random() * 6 - 3)),
-          vocabulary: Math.min(100, base + Math.round(Math.random() * 6 - 3)),
-          grammar: Math.min(100, base + Math.round(Math.random() * 6 - 3)),
-          pronunciation: Math.min(100, base + Math.round(Math.random() * 6 - 3)),
-        });
-      }
-    };
-    fetchProgress();
-  }, []);
+    let active = true;
+    setHasAttempts(false);
+    setProgressScores({ fluency: 0, vocabulary: 0, grammar: 0, pronunciation: 0 });
+    if (!user) return;
+    supabase.from("speaking_attempts").select("band_score").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10).then(({ data }) => {
+      if (active && data?.length) setHasAttempts(true);
+      // Criterion scores are not persisted in older attempts. Do not invent them.
+    });
+    return () => { active = false; };
+  }, [user?.id]);
 
   return (
     <div className="min-h-screen relative">
@@ -84,6 +71,7 @@ const Index = () => {
               <DropdownMenuContent align="end" className="w-48">
                 {user && <DropdownMenuLabel className="text-xs truncate">{user.email}</DropdownMenuLabel>}
                 {user && <DropdownMenuSeparator />}
+                <DropdownMenuItem onClick={() => navigate("/analytics")}><TrendingUp size={14} className="mr-2" /> Analytics</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/history")}>
                   <History size={14} className="mr-2" /> History
                 </DropdownMenuItem>

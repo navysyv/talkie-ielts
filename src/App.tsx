@@ -8,8 +8,10 @@ import PracticePage from "./pages/PracticePage.tsx";
 import SpeakingPage from "./pages/SpeakingPage.tsx";
 import HistoryPage from "./pages/HistoryPage.tsx";
 import FullTestPage from "./pages/FullTestPage.tsx";
-import ListeningPage from "./pages/ListeningPage.tsx";
-import ReadingPage from "./pages/ReadingPage.tsx";
+import SectionDevelopmentPage from "./pages/SectionDevelopmentPage";
+import AuthCallbackPage from "./pages/AuthCallbackPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
+
 import WritingPage from "./pages/WritingPage.tsx";
 import MockTestPage from "./pages/MockTestPage.tsx";
 import MockSummaryPage from "./pages/MockSummaryPage.tsx";
@@ -38,13 +40,17 @@ const App = () => (
           <Route path="/index" element={<Navigate to="/" replace />} />
           <Route path="/speaking" element={<SpeakingPage />} />
           <Route path="/practice/:part" element={<PracticePage />} />
-          <Route path="/practice-listening" element={<ListeningPage />} />
-          <Route path="/practice-reading" element={<ReadingPage />} />
+          <Route path="/practice-listening" element={<SectionDevelopmentPage section="Listening" />} />
+          <Route path="/practice-reading" element={<SectionDevelopmentPage section="Reading" />} />
           <Route path="/practice-writing" element={<WritingPage />} />
           <Route path="/mock-test" element={<MockTestPage />} />
           <Route path="/mock-summary" element={<MockSummaryPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/full-test" element={<FullTestPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/reading" element={<SectionDevelopmentPage section="Reading" />} />
+          <Route path="/listening" element={<SectionDevelopmentPage section="Listening" />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/pricing" element={<PricingPage />} />
