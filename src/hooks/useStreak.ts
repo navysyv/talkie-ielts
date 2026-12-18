@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 const SESSION_KEY = "talkie_ielts_session_id";
 
 export function getSessionId(): string {
-  let id = localStorage.getItem(SESSION_KEY);
+  let id: string | null = null;
+  try { id = localStorage.getItem(SESSION_KEY); } catch {}
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem(SESSION_KEY, id);
+    try { localStorage.setItem(SESSION_KEY, id); } catch {}
   }
   return id;
 }
@@ -19,6 +21,7 @@ async function getOwnerIds() {
 }
 
 export function useStreak() {
+  const { user, loading: authLoading } = useAuth();
   const [streak, setStreak] = useState(0);
   const [justIncreased, setJustIncreased] = useState(false);
 
@@ -71,6 +74,7 @@ export function useStreak() {
 
   const recordPractice = useCallback(async () => {
     const { user_id, session_id } = await getOwnerIds();
+    if (!user_id) return;
     const today = new Date().toISOString().split("T")[0];
     
     const { error } = await supabase
@@ -94,8 +98,10 @@ export function useStreak() {
   }, [calculateStreak, streak]);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) { setStreak(0); return; }
     calculateStreak();
-  }, [calculateStreak]);
+  }, [calculateStreak, user?.id, authLoading]);
 
   return { streak, recordPractice, justIncreased };
 }

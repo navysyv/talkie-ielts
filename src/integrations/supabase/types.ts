@@ -400,6 +400,7 @@ export type Database = {
           current_period_start: string | null
           environment: string
           id: string
+          last_event_at: string | null
           paddle_customer_id: string
           paddle_subscription_id: string
           price_id: string
@@ -416,6 +417,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          last_event_at?: string | null
           paddle_customer_id: string
           paddle_subscription_id: string
           price_id: string
@@ -431,6 +433,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          last_event_at?: string | null
           paddle_customer_id?: string
           paddle_subscription_id?: string
           price_id?: string
@@ -557,9 +560,29 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      personal_practice_history: {
+        Row: {
+          band_score: number | null
+          created_at: string | null
+          feedback: string | null
+          id: string | null
+          part: number | null
+          score: number | null
+          section: string | null
+          task: number | null
+          topic: string | null
+          total: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      apply_verified_subscription: {
+        Args: { _event_at: string; _row: Json }
+        Returns: undefined
+      }
       claim_guest_mock: {
         Args: { _hash: string; _user: string }
         Returns: boolean
@@ -595,6 +618,7 @@ export type Database = {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
       }
+      personal_analytics: { Args: Record<PropertyKey, never>; Returns: Json }
       reserve_practice_submission: {
         Args: {
           _cost: number

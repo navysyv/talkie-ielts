@@ -1,0 +1,5 @@
+import {z} from 'npm:zod@3';
+import {json,corsHeaders,authenticatedUser,adminClient} from '../_shared/runtime.ts';
+import {getPaddleClient} from '../_shared/paddle.ts';
+const Body=z.object({environment:z.enum(['sandbox','live'])});
+Deno.serve(async req=>{if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});try{const body=Body.parse(await req.json());const user=await authenticatedUser(req);if(!user)return json({error:'Please sign in.'},401);const {data,error}=await adminClient().from('subscriptions').select('paddle_customer_id,paddle_subscription_id').eq('user_id',user.id).eq('environment',body.environment).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;if(!data)return json({error:'No subscription to manage.'},404);const session=await getPaddleClient(body.environment).customerPortalSessions.create(data.paddle_customer_id,[data.paddle_subscription_id]);return json({url:session.urls.general.overview})}catch(error){console.error('Subscription portal error',error instanceof Error?error.message:'unknown');return json({error:'Could not open subscription management. Please try again later.'},503)}});

@@ -135,12 +135,10 @@ const Index = () => {
 
           {/* Progress Map - always show, with defaults if no attempts */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.4 }} className="w-full">
-            <ProgressMap
-              fluency={hasAttempts ? progressScores.fluency : 0}
-              vocabulary={hasAttempts ? progressScores.vocabulary : 0}
-              grammar={hasAttempts ? progressScores.grammar : 0}
-              pronunciation={hasAttempts ? progressScores.pronunciation : 0}
-            />
+            <div className="w-full bg-card rounded-3xl p-6 shadow-medium">
+              <h3 className="font-semibold font-display text-sm mb-3">📊 Skills Progress</h3>
+              <p className="text-xs text-muted-foreground">{hasAttempts ? "Your saved results are available in Analytics. Older Speaking attempts do not contain numeric criterion scores, so no percentages are inferred." : "No saved practice results yet. Complete a session to start tracking progress."}</p>
+            </div>
           </motion.div>
 
           {/* Full Test CTA */}

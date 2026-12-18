@@ -6,6 +6,7 @@ import DecorativeBackground from "@/components/DecorativeBackground";
 import TalkieCat from "@/components/TalkieCat";
 import { startMock, clearMock, getMockState } from "@/lib/mockState";
 import { useFreemium, FREE_MOCK_LIMIT_PER_WEEK } from "@/lib/freemium";
+import { DEVELOPMENT_MESSAGE, isSectionAvailable } from "@/lib/sectionAvailability";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 const sections = [
@@ -22,6 +23,7 @@ const MockTestPage = () => {
   const [paywallOpen, setPaywallOpen] = useState(false);
 
   const begin = () => {
+    if (!isSectionAvailable("listening")) return;
     if (blocked) { setPaywallOpen(true); return; }
     clearMock();
     startMock();
@@ -82,6 +84,7 @@ const MockTestPage = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
               onClick={begin}
+              disabled={!isSectionAvailable("listening")}
               className="w-full bg-primary text-primary-foreground py-4 rounded-2xl font-semibold shadow-glow flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {blocked ? <><Lock size={16} /> Weekly limit reached</> : <>{existing?.active ? "Restart Mock" : "Begin Mock"} <ArrowRight size={18} /></>}
@@ -92,7 +95,8 @@ const MockTestPage = () => {
               </button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground text-center max-w-sm">Sections advance automatically once you submit each one.</p>
+          <p className="text-xs text-muted-foreground text-center max-w-sm">Full mocks cannot start while Reading and Listening are temporarily closed. Existing test progress is preserved.</p>
+          <p className="text-xs text-muted-foreground text-center max-w-sm">{DEVELOPMENT_MESSAGE}</p>
         </div>
 
         <Dialog open={paywallOpen} onOpenChange={setPaywallOpen}>

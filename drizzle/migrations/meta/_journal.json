@@ -29,6 +29,13 @@
       "when": 1797296465327,
       "tag": "0003_protect_verified_premium_status",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797619907165,
+      "tag": "0004_verified_subscription_event_order_and_analytics",
+      "breakpoints": true
     }
   ]
 }

@@ -1,117 +1,23 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { verifyWebhook, EventName, type PaddleEnv } from '../_shared/paddle.ts';
-
-let _supabase: ReturnType<typeof createClient> | null = null;
-function getSupabase() {
-  if (!_supabase) {
-    _supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
-  }
-  return _supabase;
-}
-
-async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
-  const { id, customerId, items, status, currentBillingPeriod, customData } = data;
-  const userId = customData?.userId;
-  if (!userId) { console.error('No userId in customData'); return; }
-
-  const item = items[0];
-  const priceId = item.price.importMeta?.externalId;
-  const productId = item.product.importMeta?.externalId;
-  if (!priceId || !productId) {
-    console.warn('Skipping subscription: missing importMeta.externalId', {
-      rawPriceId: item.price.id, rawProductId: item.product.id,
-    });
-    return;
-  }
-
-  await getSupabase().from('subscriptions').upsert({
-    user_id: userId,
-    paddle_subscription_id: id,
-    paddle_customer_id: customerId,
-    product_id: productId,
-    price_id: priceId,
-    status,
-    current_period_start: currentBillingPeriod?.startsAt,
-    current_period_end: currentBillingPeriod?.endsAt,
-    environment: env,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'paddle_subscription_id' });
-
-  // Mirror premium flag on profiles so legacy reads keep working
-  await getSupabase().from('profiles')
-    .update({ is_premium: true, premium_until: currentBillingPeriod?.endsAt })
-    .eq('user_id', userId);
-}
-
-async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
-  const { id, status, currentBillingPeriod, scheduledChange, customData } = data;
-  await getSupabase().from('subscriptions')
-    .update({
-      status,
-      current_period_start: currentBillingPeriod?.startsAt,
-      current_period_end: currentBillingPeriod?.endsAt,
-      cancel_at_period_end: scheduledChange?.action === 'cancel',
-      updated_at: new Date().toISOString(),
-    })
-    .eq('paddle_subscription_id', id)
-    .eq('environment', env);
-
-  const userId = customData?.userId;
-  if (userId) {
-    const stillActive = ['active', 'trialing', 'past_due'].includes(status);
-    await getSupabase().from('profiles')
-      .update({
-        is_premium: stillActive,
-        premium_until: currentBillingPeriod?.endsAt,
-      })
-      .eq('user_id', userId);
-  }
-}
-
-async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
-  const { id, currentBillingPeriod, customData } = data;
-  await getSupabase().from('subscriptions')
-    .update({ status: 'canceled', updated_at: new Date().toISOString() })
-    .eq('paddle_subscription_id', id)
-    .eq('environment', env);
-
-  // Keep premium until period end (grace period)
-  const userId = customData?.userId;
-  if (userId && currentBillingPeriod?.endsAt) {
-    await getSupabase().from('profiles')
-      .update({ premium_until: currentBillingPeriod.endsAt })
-      .eq('user_id', userId);
-  }
-}
-
-async function handleWebhook(req: Request, env: PaddleEnv) {
-  const event = await verifyWebhook(req, env);
-  switch (event.eventType) {
-    case EventName.SubscriptionCreated:
-      await handleSubscriptionCreated(event.data, env); break;
-    case EventName.SubscriptionUpdated:
-      await handleSubscriptionUpdated(event.data, env); break;
-    case EventName.SubscriptionCanceled:
-      await handleSubscriptionCanceled(event.data, env); break;
-    default:
-      console.log('Unhandled event:', event.eventType);
-  }
-}
-
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-  const url = new URL(req.url);
-  const env = (url.searchParams.get('env') || 'sandbox') as PaddleEnv;
-  try {
-    await handleWebhook(req, env);
-    return new Response(JSON.stringify({ received: true }), {
-      status: 200, headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (e) {
-    console.error('Webhook error:', e);
-    return new Response('Webhook error', { status: 400 });
-  }
+Deno.serve(async req=>{
+ if(req.method!=='POST')return new Response('Method not allowed',{status:405});
+ const env=new URL(req.url).searchParams.get('env')||'sandbox';
+ if(!['sandbox','live'].includes(env))return new Response('Invalid environment',{status:400});
+ try{
+ const event=await verifyWebhook(req,env as PaddleEnv);
+ if(![EventName.SubscriptionCreated,EventName.SubscriptionUpdated,EventName.SubscriptionCanceled].includes(event.eventType))return new Response(JSON.stringify({received:true}),{headers:{'Content-Type':'application/json'}});
+ const data=event.data;
+ const item=data.items?.[0];
+ const priceId=item?.price?.importMeta?.externalId;
+ const productId=item?.product?.importMeta?.externalId;
+ if(priceId&&!['talkie_premium_monthly','talkie_premium_annual'].includes(priceId))throw new Error('Unexpected price');
+ const userId=data.customData?.userId;
+ if(userId&&(typeof userId!=='string'||!/^[0-9a-f-]{36}$/i.test(userId)))throw new Error('Invalid owner');
+ const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+ const row={user_id:userId,paddle_subscription_id:data.id,paddle_customer_id:data.customerId,product_id:productId,price_id:priceId,status:event.eventType===EventName.SubscriptionCanceled?'canceled':data.status,current_period_start:data.currentBillingPeriod?.startsAt,current_period_end:data.currentBillingPeriod?.endsAt,cancel_at_period_end:data.scheduledChange?.action==='cancel',environment:env};
+ const {error}=await admin.rpc('apply_verified_subscription',{_row:row,_event_at:event.occurredAt});
+ if(error)throw error;
+ return new Response(JSON.stringify({received:true}),{headers:{'Content-Type':'application/json'}});
+ }catch(error){console.error('Verified payment notification failed',error instanceof Error?error.message:'database failure');return new Response('Payment notification could not be verified or saved',{status:400})}
 });

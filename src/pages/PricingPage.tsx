@@ -7,6 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { getPaddleEnvironment } from "@/lib/paddle";
 
 const features = [
   "Unlimited full mock tests",
@@ -21,7 +23,15 @@ export default function PricingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
-  const { isActive } = useSubscription();
+  const { isActive, subscription } = useSubscription();
+
+  const manageSubscription = async () => {
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    const { data, error } = await supabase.functions.invoke("subscription-portal", { body: { environment: getPaddleEnvironment() } });
+    if (error || !data?.url) { tab?.close(); toast.error("Could not open subscription management"); return; }
+    if (tab) tab.location.href = data.url; else window.location.assign(data.url);
+  };
 
   const handleBuy = async (priceId: string) => {
     if (!user) {
@@ -61,6 +71,8 @@ export default function PricingPage() {
           <p className="text-sm text-muted-foreground mt-1">Everything you need to hit your IELTS goal.</p>
         </header>
 
+        <p className="text-xs text-muted-foreground mb-4">Live payments require seller verification and approval. Test checkout does not charge real money.</p>
+        {subscription && <div className="mb-4 text-sm"><p>Subscription: {isActive ? "Active" : "Inactive / expired"}{subscription.cancel_at_period_end ? " · Renewal canceled" : ""}</p><button type="button" onClick={manageSubscription} className="text-primary underline mt-2">Manage or cancel subscription</button></div>}
         <div className="grid gap-4">
           {/* Monthly */}
           <motion.section

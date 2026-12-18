@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import DecorativeBackground from "@/components/DecorativeBackground";
 import TalkieCat from "@/components/TalkieCat";
 import { writingPrompts } from "@/data/writingPrompts";
-import Task1Chart from "@/components/Task1Chart";
+
 import { supabase } from "@/integrations/supabase/client";
 import { getSessionId } from "@/hooks/useStreak";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +22,7 @@ const WritingPage = () => {
   const [seconds, setSeconds] = useState(prompt.minutes * 60);
   const [result, setResult] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submissionLock = useRef(false);
 
   useEffect(() => { setSeconds(prompt.minutes * 60); setEssay(""); setResult(null); }, [idx, prompt.minutes]);
 
@@ -36,12 +37,15 @@ const WritingPage = () => {
   const ss = (seconds % 60).toString().padStart(2, "0");
 
   const submit = async () => {
+    if (submissionLock.current || result) return;
+    if (prompt.task === 1) { toast({ title: "Source chart required", description: "The original Task 1 chart data has not been provided. No replacement data is used." }); return; }
     if (wordCount < 50) { toast({ title: "Write more first", description: `At least ${prompt.minWords} words recommended` }); return; }
+    submissionLock.current = true;
     setSubmitting(true);
     try {
       const { consumeCredits } = await import("@/lib/credits");
       const ok = await consumeCredits("writing");
-      if (!ok) { setSubmitting(false); return; }
+      if (!ok) return;
       const { data, error } = await supabase.functions.invoke("evaluate-writing", {
         body: { task: prompt.task, prompt: prompt.prompt, essay, wordCount },
       });
@@ -49,16 +53,19 @@ const WritingPage = () => {
       setResult(data);
       const { getOwner } = await import("@/lib/owner");
       const owner = await getOwner();
-      await supabase.from("writing_attempts").insert({
+      if (owner.user_id) {
+      const { error: saveError } = await supabase.from("writing_attempts").insert({
         session_id: owner.session_id, user_id: owner.user_id,
         task: prompt.task, prompt: prompt.prompt, essay, word_count: wordCount,
         band_score: data.band_score, task_response: data.task_response,
         coherence: data.coherence, lexical: data.lexical, grammar: data.grammar,
         feedback: data.feedback, improved_sample: data.improved_sample,
       });
+      if (saveError) toast({ title: "Result not saved", description: "Your feedback is shown, but saving failed. Please check your account connection.", variant: "destructive" });
+      }
     } catch (e: any) {
       toast({ title: "Failed", description: e.message, variant: "destructive" });
-    } finally { setSubmitting(false); }
+    } finally { submissionLock.current = false; setSubmitting(false); }
   };
 
   return (
@@ -86,9 +93,9 @@ const WritingPage = () => {
               Task {prompt.task} • {prompt.minWords}+ words • {prompt.minutes} min{prompt.category ? ` • ${prompt.category}` : ""}
             </span>
             <p className="text-sm text-foreground mt-3 leading-relaxed">{prompt.prompt}</p>
-            {prompt.task === 1 && prompt.chart && (
+            {prompt.task === 1 && (
               <div className="mt-4">
-                <Task1Chart kind={prompt.chart} promptId={prompt.id} />
+                <p className="text-sm text-muted-foreground">The original chart data has not been provided. This task cannot be evaluated until the source is supplied.</p>
               </div>
             )}
           </div>
@@ -107,7 +114,7 @@ const WritingPage = () => {
           />
 
           {!result ? (
-            <button onClick={submit} disabled={submitting} className="w-full py-3 rounded-2xl bg-primary text-primary-foreground font-semibold shadow-glow flex items-center justify-center gap-2">
+            <button onClick={submit} disabled={submitting || prompt.task === 1} className="w-full py-3 rounded-2xl bg-primary text-primary-foreground font-semibold shadow-glow flex items-center justify-center gap-2">
               {submitting && <Loader2 size={16} className="animate-spin" />} Submit essay
             </button>
           ) : (
